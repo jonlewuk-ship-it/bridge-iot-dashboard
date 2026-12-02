@@ -22,9 +22,9 @@
           "key": "Strict-Transport-Security",
           "value": "max-age=63072000; includeSubDomains"
         },
-        {
-          "key": "X-Frame-Options",
-          "value": "SAMEORIGIN"
+       {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://usbim.com https://*.usbim.com https://*.accasoftware.com"
         },
         {
           "key": "Permissions-Policy",

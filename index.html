@@ -44,8 +44,15 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:14p
 .ubar{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:3px}.ubar i{display:block;height:100%;border-radius:2px}
 #selHead.g{grid-template-columns:132px minmax(0,1fr)}#selHead.g .v{font-size:22px}
 .kpi small{display:block;color:var(--mute);font-size:10.5px;margin-top:1px}
+.wx{margin-bottom:14px;display:flex;flex-direction:column;gap:10px}.wx .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.wx .now{display:flex;align-items:center;gap:10px}.wx .ico{font-size:36px;line-height:1}.wx .t{font:600 28px var(--m)}.wx .cond{font-size:12px;color:var(--mute)}.wx .cond b{display:block;color:var(--fg);font-size:13.5px}
+.wx .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px 14px;flex:1;min-width:240px;font-size:11.5px;color:var(--mute)}.wx .facts b{display:block;color:var(--fg);font-family:var(--m);font-weight:500;font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid currentColor;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600}
+.fc{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(50px,1fr);gap:5px;overflow-x:auto;padding-bottom:2px}
+.fc div{background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:4px 2px;text-align:center;font-size:10.5px;color:var(--mute)}.fc b{display:block;font:600 12px var(--m);color:var(--fg)}.fc i{font-style:normal;font-size:16px;display:block}
+.arr{display:inline-block}
 details.site{margin-top:8px}details.site summary{cursor:pointer;color:var(--acc);font-size:12px}details.site .kv{margin-top:6px}
-.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}main>section{min-width:0}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px}.kv span{color:var(--mute)}.kv b{font-family:var(--m);font-weight:500;text-align:right;word-break:break-all}
 #chart{width:100%;height:170px;display:block}
 .thr{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}.thr label{font-size:11px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
@@ -86,6 +93,9 @@ body.compact header .sub,body.compact .kpis .kx{display:none}body.compact main{g
 </header>
 <main>
   <section>
+    <div class="card wx" id="wxCard"><h2>Live weather · <span class="siteName">Lago Arvo</span> <em id="wxSrc">loading…</em></h2>
+      <div class="top"><div class="now"><span class="ico" id="wxIco">⏳</span><span class="t" id="wxT">–</span><span class="cond" id="wxCond"></span></div><div class="facts" id="wxFacts"></div></div>
+      <div class="chips" id="wxAlerts"></div><div class="fc" id="wxFc" title="Next 12 hours at the bridge (site time)"></div></div>
     <div class="kpis">
       <div class="kpi"><span>Sensors online</span><b id="kOnline">–</b></div>
       <div class="kpi"><span>Warnings</span><b id="kWarn" class="st-warn">0</b></div>
@@ -112,9 +122,9 @@ body.compact header .sub,body.compact .kpis .kx{display:none}body.compact main{g
     <div class="card"><h2>Selected sensor <em id="selType"></em></h2><div id="selHead" class="tile" style="cursor:default;border-left-width:4px"></div><canvas id="chart"></canvas>
       <div class="thr"><label>Alarm low<input id="tAL" type="number" step="any"></label><label>Warn low<input id="tWL" type="number" step="any"></label><label>Warn high<input id="tWH" type="number" step="any"></label><label>Alarm high<input id="tAH" type="number" step="any"></label></div>
       <div class="kv" id="selMeta" style="margin-top:10px"></div></div>
-    <div class="card"><h2>Site · Lago Arvo <em id="wxN">loading weather…</em></h2><div class="kv" id="wxKv"></div>
-      <details class="site"><summary>About the site</summary><div class="kv" id="siteKv"></div></details>
-      <a class="btn sm" style="display:inline-block;margin-top:8px;text-decoration:none;color:var(--acc)" href="https://www.openstreetmap.org/?mlat=39.24&amp;mlon=16.50#map=13/39.24/16.50" target="_blank" rel="noopener">Open map ↗</a></div>
+    <div class="card"><h2>Site · <span class="siteName">Lago Arvo</span> <em id="wxN"></em></h2>
+      <details class="site" open><summary>About the site</summary><div class="kv" id="siteKv"></div></details>
+      <a class="btn sm" id="mapLink" style="display:inline-block;margin-top:8px;text-decoration:none;color:var(--acc)" href="https://www.openstreetmap.org/?mlat=39.24&amp;mlon=16.50#map=13/39.24/16.50" target="_blank" rel="noopener">Open map ↗</a></div>
     <div class="card"><h2>Bridge operations <em>digital twin state</em></h2><div class="ops"><button class="btn sm" data-op="open">Open</button><button class="btn sm" data-op="restricted">Restricted</button><button class="btn sm" data-op="closed">Closed</button></div>
       <canvas id="map" style="margin-top:10px" title="Sensor positions (map grid)"></canvas></div>
     <div class="card"><h2>Notifications <em id="evN"></em></h2><div class="ev" id="events"></div></div>
@@ -322,26 +332,52 @@ function kpis(){ const on=sensors.filter(s=>s.st!=='off').length, w=sensors.filt
   const st=a?['alarm',`${a} alarm${a>1?'s':''}`]:w?['warn',`${w} warning${w>1?'s':''}`]:['ok','All normal']; $('bridgeStatus').className='pill st-'+st[0]; $('bridgeStatus').innerHTML=`<i></i>${st[1]}`; }
 
 /* ---- site: Lago Arvo (Sila National Park, Cosenza) — live weather from Open-Meteo, no API key ---- */
-const SITE={lat:39.24,lon:16.50,elev:1280};
-const WXC=c=>c===0?'Clear':c<=3?'Partly cloudy':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Rain showers':c<=86?'Snow showers':'Thunderstorm';
+/* Location is static: Lago Arvo by default. Override with ?site=Name&lat=..&lon=..&elev=.. (metres a.s.l.) */
+const SITE={name:qs.get('site')||'Lago Arvo',lat:+(qs.get('lat')||39.24),lon:+(qs.get('lon')||16.50),elev:+(qs.get('elev')||1280),tz:'Europe/Rome'};
+const isArvo=!qs.get('lat');
+document.querySelectorAll('.siteName').forEach(e=>e.textContent=SITE.name);
+$('mapLink').href=`https://www.openstreetmap.org/?mlat=${SITE.lat}&mlon=${SITE.lon}#map=13/${SITE.lat}/${SITE.lon}`;
+const WXC=c=>c===0?'Clear':c<=2?'Partly cloudy':c===3?'Overcast':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Rain showers':c<=86?'Snow showers':'Thunderstorm';
+const WXI=(c,day)=>c===0?(day?'☀️':'🌙'):c<=2?(day?'🌤️':'☁️'):c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':c<=86?'🌨️':'⛈️';
 const DIRS=['N','NE','E','SE','S','SW','W','NW'], dir=d=>DIRS[Math.round(((d%360)+360)%360/45)%8];
+const arrow=d=>`<span class="arr" style="transform:rotate(${(d+180)%360}deg)" title="wind from ${dir(d)}">↑</span>`;   // points where the wind blows
+const siteTime=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:SITE.tz,hour:'2-digit',minute:'2-digit'});
+let wxAlerted=new Set();
 async function loadWx(){ try{ const u='https://api.open-meteo.com/v1/forecast?latitude='+SITE.lat+'&longitude='+SITE.lon+'&elevation='+SITE.elev
-    +'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,snowfall,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl'
-    +'&hourly=snow_depth,freezing_level_height&forecast_days=1&wind_speed_unit=ms&timezone=Europe%2FRome';
+    +'&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,snowfall,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl'
+    +'&hourly=temperature_2m,precipitation_probability,weather_code,wind_gusts_10m,snow_depth,freezing_level_height,is_day'
+    +'&daily=sunrise,sunset&forecast_days=2&wind_speed_unit=ms&timezone=Europe%2FRome';
     const r=await fetch(u); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json(), c=j.current, h=j.hourly||{};
     let i=(h.time||[]).indexOf(String(c.time).slice(0,13)+':00'); if(i<0) i=0;
-    wx={...c,snow:(h.snow_depth||[])[i]??0,frz:(h.freezing_level_height||[])[i]??null,at:Date.now()};
-  }catch(e){ console.warn('live weather unavailable',e); } renderSite(); }
-function renderSite(){ const kv=wx?[['Conditions',WXC(wx.weather_code)],['Air · feels like',`${wx.temperature_2m.toFixed(1)} °C · ${wx.apparent_temperature.toFixed(1)} °C`],
-    ['Wind · gusts',`${wx.wind_speed_10m.toFixed(1)} · ${wx.wind_gusts_10m.toFixed(1)} m/s ${dir(wx.wind_direction_10m)}`],['Humidity',Math.round(wx.relative_humidity_2m)+' %'],['Pressure',Math.round(wx.pressure_msl)+' hPa'],
-    ['Rain · snowfall',`${wx.precipitation.toFixed(1)} mm · ${wx.snowfall.toFixed(1)} cm`],['Snow on ground',Math.round((wx.snow||0)*100)+' cm'],['Freezing level',wx.frz==null?'—':Math.round(wx.frz)+' m a.s.l.'],
-    ['Updated',new Date(wx.at).toLocaleTimeString()]]:[['Live weather','not available — using the simulated scenario']];
-  $('wxN').textContent=wx?(scen==='normal'?'live · drives the sensors':'live · scenario overrides'):'offline';
-  $('wxKv').innerHTML=kv.map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join('');
+    const fc=(h.time||[]).slice(i+1,i+13).map((tm,k)=>({h:tm.slice(11,16),t:h.temperature_2m[i+1+k],p:h.precipitation_probability[i+1+k],c:h.weather_code[i+1+k],g:h.wind_gusts_10m[i+1+k],d:h.is_day[i+1+k]}));
+    wx={...c,snow:(h.snow_depth||[])[i]??0,frz:(h.freezing_level_height||[])[i]??null,fc,sunrise:(j.daily?.sunrise||[])[0],sunset:(j.daily?.sunset||[])[0],at:Date.now(),fail:0};
+    if(scen==='normal'){ cond.temp=wx.temperature_2m; cond.hum=wx.relative_humidity_2m; cond.windv=wx.wind_speed_10m*1.25; cond.snow=wx.snow||0; }   // sensors follow real weather at once
+  }catch(e){ console.warn('live weather unavailable',e); if(wx) wx.fail=(wx.fail||0)+1; } renderSite(); }
+function wxAlerts(){ if(!wx) return []; const [,,gw,ga]=thrType['Anemometer']||PROF['Anemometer'].thr, out=[];
+  const gMax=Math.max(wx.wind_gusts_10m,...wx.fc.map(f=>f.g)); if(ga!=null&&gMax>=ga) out.push(['alarm',`Gusts to ${gMax.toFixed(0)} m/s · consider closing`]); else if(gw!=null&&gMax>=gw) out.push(['warn',`Gusts to ${gMax.toFixed(0)} m/s in next 12 h`]);
+  const cold=[wx.temperature_2m,...wx.fc.map(f=>f.t)].some(t=>t<=1), wet=wx.precipitation>0||wx.fc.some(f=>f.p>=40);
+  if(cold&&(wet||wx.snowfall>0)) out.push(['warn','Ice / snow risk on deck']); else if(cold) out.push(['warn','Freezing temperatures · check for black ice']);
+  if(wx.snow>=0.3) out.push(['warn',`Snow on ground ${Math.round(wx.snow*100)} cm`]);
+  return out; }
+function renderSite(){
+  if(wx){ const fresh=!wx.fail;
+    $('wxSrc').textContent=`${fresh?'live':'last known'} · updated ${siteTime(wx.at)} site time · ${scen==='normal'?'drives the sensors':'scenario overrides sensors'}`;
+    $('wxIco').textContent=WXI(wx.weather_code,wx.is_day); $('wxT').textContent=wx.temperature_2m.toFixed(1)+' °C';
+    $('wxCond').innerHTML=`<b>${WXC(wx.weather_code)}</b>feels like ${wx.apparent_temperature.toFixed(1)} °C`;
+    const F=[['Wind',`${arrow(wx.wind_direction_10m)} ${wx.wind_speed_10m.toFixed(1)} m/s ${dir(wx.wind_direction_10m)}`],['Gusts',wx.wind_gusts_10m.toFixed(1)+' m/s'],['Humidity',Math.round(wx.relative_humidity_2m)+' %'],
+      ['Pressure',Math.round(wx.pressure_msl)+' hPa'],['Rain · snow (1 h)',`${wx.precipitation.toFixed(1)} mm · ${wx.snowfall.toFixed(1)} cm`],['Snow on ground',Math.round((wx.snow||0)*100)+' cm'],
+      ['Freezing level',wx.frz==null?'—':Math.round(wx.frz)+' m'+(wx.frz<SITE.elev?' · below deck':'')],['Sunrise · sunset',wx.sunrise?wx.sunrise.slice(11,16)+' · '+wx.sunset.slice(11,16):'—']];
+    $('wxFacts').innerHTML=F.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('');
+    const al=wxAlerts(); $('wxAlerts').innerHTML=al.length?al.map(([k,m])=>`<span class="chip st-${k}">⚠ ${esc(m)}</span>`).join(''):'<span class="chip st-ok">✓ No weather risks for the bridge in the next 12 h</span>';
+    const day=new Date().toLocaleDateString('en-GB',{timeZone:SITE.tz}); for(const [k,m] of al){ const key=day+m.split(' ')[0]; if(!wxAlerted.has(key)){ wxAlerted.add(key); addEvent({sev:k,title:'Weather · '+SITE.name,msg:m,auto:true}); } }
+    $('wxFc').innerHTML=wx.fc.map(f=>`<div>${f.h}<i>${WXI(f.c,f.d)}</i><b>${Math.round(f.t)}°</b>${f.p??0}%<br><span class="${f.g>=((thrType['Anemometer']||PROF['Anemometer'].thr)[2]??99)?'st-warn':''}">${Math.round(f.g)} m/s</span></div>`).join('');
+  } else { $('wxSrc').textContent='offline · using the simulated scenario'; $('wxIco').textContent='⚠️'; $('wxT').textContent='—'; $('wxCond').innerHTML='<b>Live weather not available</b>will retry automatically'; }
+  $('wxN').textContent=`${SITE.lat.toFixed(3)} N · ${SITE.lon.toFixed(3)} E`;
   const T=sensors.filter(s=>/^T\d/.test(s.host)&&isFinite(s.E)).map(s=>s.E), A=sensors.filter(s=>/^A\d/.test(s.host)&&isFinite(s.E)).map(s=>s.E);
   const geo=[]; if(T.length>1) geo.push(['Main span (model)','≈ '+Math.round(Math.max(...T)-Math.min(...T))+' m']); if(A.length>1) geo.push(['Abutment to abutment','≈ '+Math.round(Math.max(...A)-Math.min(...A))+' m']);
-  const site=[['Bridge type','Suspension · 2 towers'],...geo,['Location','Sila National Park · Cosenza'],['Coordinates','39.240 N · 16.500 E'],['Lake surface','≈ 1,280 m a.s.l.'],['Reservoir','River Arvo · built 1927–31 · hydro'],
-    ['Volume · depth','≈ 70 million m³ · avg 30 m'],['Size','8.7 km long · 24 km shoreline'],['Dam','Earth & clay · 280 m × 22 m'],['Nearest village','Lorica (1,314 m, north shore)'],['Design notes','Snow, ice, freeze–thaw · seismic region']];
+  const site=isArvo?[['Bridge type','Suspension · 2 towers'],...geo,['Location','Sila National Park · Cosenza'],['Lake surface','≈ 1,280 m a.s.l.'],['Reservoir','River Arvo · built 1927–31 · hydro'],
+    ['Volume · depth','≈ 70 million m³ · avg 30 m'],['Size','8.7 km long · 24 km shoreline'],['Dam','Earth & clay · 280 m × 22 m'],['Nearest village','Lorica (1,314 m, north shore)'],['Design notes','Snow, ice, freeze–thaw · seismic region']]
+    :[...geo,['Elevation',SITE.elev+' m a.s.l.']];
   $('siteKv').innerHTML=site.map(([k,v])=>`<span>${k}</span><b>${esc(v)}</b>`).join(''); }
 
 /* ---- embedding: messages to / from the host app (e.g. a GeoTwin bridge viewer) ---- */
@@ -372,7 +408,7 @@ $('csvBtn').onclick=()=>{ const lines=['Tag,GlobalId,Type,Host,Value,Unit,Status
 /* ---- start ---- */
 const TICK=1000;
 (async()=>{ let list=DEFAULT_SENSORS; const src=qs.get('sensors'); if(src){ try{ const r=await fetch(src); const txt=await r.text(); list=src.endsWith('.json')||txt.trim().startsWith('[')?JSON.parse(txt):parseCSV(txt); }catch(e){ console.warn('sensor list could not be loaded',e); } }
-  setSensors(list); renderEvents(); presence(); kpis(); renderSite(); loadWx(); setInterval(loadWx,600000);
+  setSensors(list); renderEvents(); presence(); kpis(); renderSite(); loadWx(); setInterval(()=>{ if(!wx||wx.fail||Date.now()-wx.at>=600000) loadWx(); },120000);
   setInterval(()=>{ tick(false); kpis(); renderGrid(); renderSel(); $('clock').textContent=new Date().toLocaleTimeString(); },TICK);
   setInterval(()=>{ simTeam(); drawMap(); },3000);
   setInterval(()=>post({type:'statusAll',sensors:sensors.map(s=>({id:s.id,guid:s.guid,status:s.st,value:s.v,unit:PROF[s.type].u}))}),5000);
